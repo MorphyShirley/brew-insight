@@ -1,0 +1,25 @@
+name: 每日简报推送
+
+on:
+  schedule:
+    - cron: '40 2 * * *'   # 每天 02:40 UTC（北京 10:40，资讯刷新后）
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  digest:
+    runs-on: ubuntu-latest
+    env:
+      SRC_KEY: ${{ secrets.SRC_KEY }}
+      FEISHU_WEBHOOK: ${{ secrets.FEISHU_WEBHOOK }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: 解密源码
+        run: node src_crypt.mjs open
+      - name: 生成并推送简报
+        run: python digest.py

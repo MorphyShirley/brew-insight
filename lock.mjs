@@ -174,6 +174,7 @@ ${styles}
     <div class="lg-sub">请输入账号密码解密内容</div>
     <input id="lgUser" type="text" placeholder="账号" autocomplete="username" required>
     <input id="lgPass" type="password" placeholder="密码" autocomplete="current-password" required>
+    <label class="lg-remember"><input type="checkbox" id="lgRemember"><span>记住本设备 30 天</span></label>
     <button class="lg-btn" type="submit">解 锁</button>
     <div class="lg-err" id="lgErr"></div>
     <div class="lg-hint">仅限受邀用户访问 · 如无邀请链接请联系管理员<br>管理员可用账号密码登录</div>
@@ -218,7 +219,16 @@ async function onLogin(ev){
   catch(e){ err.textContent='解密失败：'+e.message; return; }
   try { injectData(data); }
   catch(e){ console.error(e); err.textContent='内容渲染失败，请刷新重试：'+e.message; return; }
-  try { sessionStorage.setItem('brew_key', bufToB64(keyBits)); sessionStorage.setItem('brew_auth','1'); } catch(e){}
+  try {
+    sessionStorage.setItem('brew_key', bufToB64(keyBits)); sessionStorage.setItem('brew_auth','1');
+    const remember = document.getElementById('lgRemember');
+    if (remember && remember.checked) {
+      localStorage.setItem('brew_ck', bufToB64(keyBits));
+      localStorage.setItem('brew_ck_exp', String(Date.now() + 30 * 86400000));
+    } else {
+      localStorage.removeItem('brew_ck'); localStorage.removeItem('brew_ck_exp');
+    }
+  } catch(e){}
   err.textContent='';
   dismissMask();
 }
@@ -252,7 +262,7 @@ function dismissMask(){
   try { m.remove(); } catch(e){}
 }
 function appMain(){ try{ switchPage('featured'); initChartTip(); }catch(e){ showBadge('appMain: '+e.message); } }
-function logout(){ try{ sessionStorage.removeItem('brew_auth'); sessionStorage.removeItem('brew_key'); }catch(e){} location.reload(); }
+function logout(){ try{ sessionStorage.removeItem('brew_auth'); sessionStorage.removeItem('brew_key'); localStorage.removeItem('brew_ck'); localStorage.removeItem('brew_ck_exp'); }catch(e){} location.reload(); }
 function showBadge(msg){ let b=document.getElementById('errBadge'); if(!b){ b=document.createElement('div'); b.id='errBadge'; b.style.cssText='position:fixed;left:10px;bottom:10px;z-index:9999;background:#7f1d1d;color:#fecaca;font-size:12px;padding:8px 12px;border-radius:8px;max-width:60vw;white-space:pre-wrap;'; document.body.appendChild(b);} b.textContent='⚠ '+msg; }
 window.addEventListener('error', function(e){ showBadge(e.message + ' @ ' + (e.filename||'').split('/').pop() + ':' + (e.lineno||'')); });
 function showMaskMsg(msg) { showLoginMask(); const e = document.getElementById('lgErr'); if (e) e.textContent = msg; }
@@ -260,6 +270,15 @@ function showMaskMsg(msg) { showLoginMask(); const e = document.getElementById('
 (async function(){
   let ck = null;
   try { const k = sessionStorage.getItem('brew_key'); if (k) ck = b64ToU8(k); } catch(e){}
+  // “记住本设备 30 天”
+  if (!ck) {
+    try {
+      const lk = localStorage.getItem('brew_ck');
+      const exp = Number(localStorage.getItem('brew_ck_exp') || 0);
+      if (lk && Date.now() < exp) ck = b64ToU8(lk);
+      else if (lk || exp) { localStorage.removeItem('brew_ck'); localStorage.removeItem('brew_ck_exp'); }
+    } catch(e){}
+  }
   if (!ck) {
     const q = new URLSearchParams(location.search).get('k');
     if (q && q.indexOf('.') > 0) {
