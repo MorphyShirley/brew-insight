@@ -174,8 +174,8 @@ ${styles}
     <div class="lg-sub">请输入账号密码解密内容</div>
     <input id="lgUser" type="text" placeholder="账号" autocomplete="username" required>
     <input id="lgPass" type="password" placeholder="密码" autocomplete="current-password" required>
-    <label class="lg-remember"><input type="checkbox" id="lgRemember"><span>记住本设备 30 天</span></label>
     <button class="lg-btn" type="submit">解 锁</button>
+    <label class="lg-remember"><input type="checkbox" id="lgRemember"><span>记住本设备 30 天</span></label>
     <div class="lg-err" id="lgErr"></div>
     <div class="lg-hint">仅限受邀用户访问 · 如无邀请链接请联系管理员<br>管理员可用账号密码登录</div>
   </form>
